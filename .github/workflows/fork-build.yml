@@ -1,6 +1,6 @@
 name: fork-build
 
-# Fork-friendly build: runs on standard GitHub-hosted runners (no blacksmith, no anomalyco gate).
+# Fork-friendly build+test: runs on standard GitHub-hosted runners (no blacksmith, no anomalyco gate).
 on:
   push:
   pull_request:
@@ -42,3 +42,63 @@ jobs:
           set -euo pipefail
           test -x "${{ steps.bdev.outputs.binary }}"
           "${{ steps.bdev.outputs.binary }}" --help | head -20 || true
+
+      - name: Run JWT package tests (seed)
+        env:
+          SEED_BLOOD: ${{ steps.bdev.outputs.seed-blood }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          "$SEED_BLOOD" test pkg/jwt/jwt_tests.blood pkg/jwt/keys_wipe_tests.blood
+
+      - name: Run std/ffi ptr tests (seed)
+        env:
+          SEED_BLOOD: ${{ steps.bdev.outputs.seed-blood }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          "$SEED_BLOOD" test std/ffi/ptr_tests.blood
+
+  build-macos:
+    name: build-macos (macos-latest)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install deps
+        run: |
+          set -euo pipefail
+          brew install jq || true
+
+      - name: Build blood-dev from pinned seed
+        id: bdev
+        uses: ./.github/actions/build-bdev
+        with:
+          token: ${{ github.token }}
+          platform: macos-arm64
+
+      - name: Verify blood-dev binary
+        run: |
+          set -euo pipefail
+          test -x "${{ steps.bdev.outputs.binary }}"
+          "${{ steps.bdev.outputs.binary }}" --help | head -20 || true
+
+      - name: Run JWT package tests (seed)
+        env:
+          SEED_BLOOD: ${{ steps.bdev.outputs.seed-blood }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          "$SEED_BLOOD" test pkg/jwt/jwt_tests.blood pkg/jwt/keys_wipe_tests.blood
+
+      - name: Run std/ffi ptr tests (seed)
+        env:
+          SEED_BLOOD: ${{ steps.bdev.outputs.seed-blood }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          "$SEED_BLOOD" test std/ffi/ptr_tests.blood

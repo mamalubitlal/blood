@@ -166,7 +166,7 @@ priv fn key_start_after(raw: [u8], before: u64) -> u64 {
 }
 
 /// Validates that `raw` is a single strict RFC 8259 JSON object with no duplicate top-level keys.
-priv fn validate_raw_json_object(raw: [u8], segment: Segment, max_fields: u64) fails { Error } {
+pub fn validate_raw_json_object(raw: [u8], segment: Segment, max_fields: u64) fails { Error } {
     try { validate_raw_json_object_inner(raw, segment, max_fields)? } catch {
         std.json.Bad { at, .. } => fail .InvalidJson { segment, at }
         _ => ?
