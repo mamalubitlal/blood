@@ -330,9 +330,7 @@ priv fn sign_typed_large_into<T: std.Json>(
         let pay_stack: [u8; 2048] = [0u8; 2048]
         let at: u64 = 0
         std.Json.to_json(payload, mut pay_stack, mut at)
-        if at < 2 || pay_stack[0] != '{' || pay_stack[at - 1] != '}' {
-            fail .PayloadNotObject
-        }
+        validate_raw_json_object(pay_stack[0..at], .Payload, Limits.default().max_payload_fields)?
         sign_encoded_payload_into(header, pay_stack[0..at], key, mut out)?
         return
     }
@@ -343,9 +341,7 @@ priv fn sign_typed_large_into<T: std.Json>(
         std.Json.to_json(payload, mut s, mut at)
     }
     let v = pay_heap.view_of()
-    if v.len() < 2 || v[0] != '{' || v[v.len() - 1] != '}' {
-        fail .PayloadNotObject
-    }
+    validate_raw_json_object(v, .Payload, Limits.default().max_payload_fields)?
     sign_encoded_payload_into(header, v, key, mut out)?
 }
 
@@ -360,9 +356,7 @@ priv fn sign_typed_large_str<T: std.Json>(
         let pay_stack: [u8; 2048] = [0u8; 2048]
         let at: u64 = 0
         std.Json.to_json(payload, mut pay_stack, mut at)
-        if at < 2 || pay_stack[0] != '{' || pay_stack[at - 1] != '}' {
-            fail .PayloadNotObject
-        }
+        validate_raw_json_object(pay_stack[0..at], .Payload, Limits.default().max_payload_fields)?
         return sign_encoded_payload_str(header, pay_stack[0..at], key)?
     }
     let pay_heap = std.bytes.Bytes.zeroed(pay_len)
@@ -372,9 +366,7 @@ priv fn sign_typed_large_str<T: std.Json>(
         std.Json.to_json(payload, mut s, mut at)
     }
     let v = pay_heap.view_of()
-    if v.len() < 2 || v[0] != '{' || v[v.len() - 1] != '}' {
-        fail .PayloadNotObject
-    }
+    validate_raw_json_object(v, .Payload, Limits.default().max_payload_fields)?
     sign_encoded_payload_str(header, v, key)?
 }
 
@@ -392,9 +384,7 @@ pub fn sign_typed_into<T: std.Json>(
     let pay_len: u64 = 0
     std.Json.to_json(payload, mut pay_stack, mut pay_len)
     if pay_len <= 512 {
-        if pay_len < 2 || pay_stack[0] != '{' || pay_stack[pay_len - 1] != '}' {
-            fail .PayloadNotObject
-        }
+        validate_raw_json_object(pay_stack[0..pay_len], .Payload, Limits.default().max_payload_fields)?
         sign_encoded_payload_into(header, pay_stack[0..pay_len], key, mut out)?
     } else {
         sign_typed_large_into<T>(header, payload, pay_len, key, mut out)?
@@ -408,9 +398,7 @@ pub fn sign_typed<T: std.Json>(header: Header, payload: T, key: SigningKey) -> s
     let pay_len: u64 = 0
     std.Json.to_json(payload, mut pay_stack, mut pay_len)
     if pay_len <= 512 {
-        if pay_len < 2 || pay_stack[0] != '{' || pay_stack[pay_len - 1] != '}' {
-            fail .PayloadNotObject
-        }
+        validate_raw_json_object(pay_stack[0..pay_len], .Payload, Limits.default().max_payload_fields)?
         sign_encoded_payload_str(header, pay_stack[0..pay_len], key)?
     } else {
         sign_typed_large_str<T>(header, payload, pay_len, key)?

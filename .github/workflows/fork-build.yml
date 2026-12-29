@@ -1,0 +1,44 @@
+name: fork-build
+
+# Fork-friendly build: runs on standard GitHub-hosted runners (no blacksmith, no anomalyco gate).
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-linux:
+    name: build-linux (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Install deps
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y jq curl
+
+      - name: Build blood-dev from pinned seed
+        id: bdev
+        uses: ./.github/actions/build-bdev
+        with:
+          token: ${{ github.token }}
+          platform: linux-x86_64
+
+      - name: Verify blood-dev binary
+        run: |
+          set -euo pipefail
+          test -x "${{ steps.bdev.outputs.binary }}"
+          "${{ steps.bdev.outputs.binary }}" --help | head -20 || true
