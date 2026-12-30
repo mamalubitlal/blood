@@ -472,7 +472,10 @@ test "BOM inside plain scalars is rejected while quoted scalars accept it" {
     assert expect_err_bytes(join3("a", [0xEF, 0xBB, 0xBF], "b\n"), .Syntax)
     assert expect_err_bytes(join3("k: ", [0xEF, 0xBB, 0xBF], "v\n"), .Syntax)
     // BOM inside a quoted scalar should be accepted
-    let raw = [0xEFu8, 0xBBu8, 0xBFu8].view_of()
-    let quoted = parse_bytes(join3("k: \"a", raw, "b\"\n").view_of())?
-    assert std.bytes.eq(quoted.as_bytes(child_of(quoted, root_of(quoted), "k")), join3("", raw, "b"))
+    let bytes = std.bytes.Bytes.with_capacity(3u64)
+    bytes.push_byte(0xEFu8)
+    bytes.push_byte(0xBBu8)
+    bytes.push_byte(0xBFu8)
+    let quoted = parse_bytes(join3("k: \"a", bytes.view_of(), "b\"\n").view_of())?
+    assert std.bytes.eq(quoted.as_bytes(child_of(quoted, root_of(quoted), "k")), join3("", bytes.view_of(), "b"))
 }
