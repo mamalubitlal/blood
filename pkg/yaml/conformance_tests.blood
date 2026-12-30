@@ -471,6 +471,8 @@ test "moving a percent escape across a %TAG handle boundary preserves the tag" {
 test "BOM inside plain scalars is rejected while quoted scalars accept it" {
     assert expect_err_bytes(join3("a", [0xEF, 0xBB, 0xBF], "b\n"), .Syntax)
     assert expect_err_bytes(join3("k: ", [0xEF, 0xBB, 0xBF], "v\n"), .Syntax)
-    let quoted = parse_bytes(join3("k: \"", [0x61u8, 0xEFu8, 0xBBu8, 0xBFu8, 0x62u8], "\"\n").view_of())?
-    assert std.bytes.eq(quoted.as_bytes(child_of(quoted, root_of(quoted), "k")), join3("", 0x61u8, [0xEFu8, 0xBBu8, 0xBFu8], 0x62u8))
+    // BOM inside a quoted scalar should be accepted
+    let raw = [0xEFu8, 0xBBu8, 0xBFu8].view_of()
+    let quoted = parse_bytes(join3("k: \"a", raw, "b\"\n").view_of())?
+    assert std.bytes.eq(quoted.as_bytes(child_of(quoted, root_of(quoted), "k")), join3("", raw, "b"))
 }
