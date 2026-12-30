@@ -603,7 +603,12 @@ priv fn check_prior_occupant(old: Occupant, kind: Kind, members: Members, at: u6
     if !(members is .Stream) {
         if old is .ImplicitDir {
             if !(kind is .Directory) { fail Error.PathRejected { at, fault: .Conflict } }
-        } else if !(old is .TargetDir) {
+        } else if old is .TargetDir {
+            // TargetDir can be replaced by any kind
+        } else if old is .Directory && kind is .Directory {
+            // Repeated directories are allowed: creating a directory that already
+            // exists changes nothing, so accept the duplicate.
+        } else {
             fail Error.PathRejected { at, fault: .Duplicate }
         }
     }
