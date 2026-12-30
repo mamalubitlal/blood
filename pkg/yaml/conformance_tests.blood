@@ -459,26 +459,11 @@ test "non-printable characters stay rejected outside quotes and C0/UTF-8 inside 
 test "moving a percent escape across a %TAG handle boundary preserves the tag" {
     let input = "%TAG !a! tag:example.org,2026:caf%C3%A9/\n%TAG !b! tag:example.org,2026:\n---\n- !a!cup tea\n- !b!caf%C3%A9/cup coffee\n"
     let doc = parse(input)?
-    match doc.root_id() {
-        .Some(root) => {},
-        .None => return,
-    }
-    match doc.at(root, 0) {
-        .Some(a) => {},
-        .None => return,
-    }
-    match doc.at(root, 1) {
-        .Some(b) => {},
-        .None => return,
-    }
-    match doc.tag(a) {
-        .Some(first) => {},
-        .None => return,
-    }
-    match doc.tag(b) {
-        .Some(second) => {},
-        .None => return,
-    }
+    let .Some(root) = doc.root_id() else { return }
+    let .Some(a) = doc.at(root, 0) else { return }
+    let .Some(b) = doc.at(root, 1) else { return }
+    let .Some(first) = doc.tag(a) else { return }
+    let .Some(second) = doc.tag(b) else { return }
     assert std.bytes.eq(first, second)
     assert std.bytes.eq(first, b"tag:example.org,2026:caf\xc3\xa9/cup")
 }
