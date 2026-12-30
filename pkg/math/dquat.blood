@@ -261,6 +261,8 @@ pub fn DQuat.mul(a: DQuat, b: DQuat) -> DQuat {
 }
 
 /// Rotates `v` by `q` (implicitly normalized); zero or non-finite `q` leaves `v` unchanged.
+/// `v` is scaled by its largest component so finite vectors near `f64`'s limits do not
+/// overflow intermediate products.
 @inline
 pub fn DQuat.mul_vec3(q: DQuat, v: DVec3) -> DVec3 {
     if !q.is_finite() { return v }
@@ -269,6 +271,12 @@ pub fn DQuat.mul_vec3(q: DQuat, v: DVec3) -> DVec3 {
         std.f64.max(q.z.abs(), q.w.abs()),
     )
     if m == 0.0 { return v }
+    if !v.is_finite() { return v }
+    let vm = std.f64.max(std.f64.max(v.x.abs(), v.y.abs()), v.z.abs())
+    if vm == 0.0 { return v }
+    let vx = v.x / vm
+    let vy = v.y / vm
+    let vz = v.z / vm
     let x = q.x / m
     let y = q.y / m
     let z = q.z / m
@@ -303,9 +311,9 @@ pub fn DQuat.mul_vec3(q: DQuat, v: DVec3) -> DVec3 {
     let r21 = m21 / n2
     let r22 = m22 / n2
     DVec3.new(
-        r00 * v.x + r01 * v.y + r02 * v.z,
-        r10 * v.x + r11 * v.y + r12 * v.z,
-        r20 * v.x + r21 * v.y + r22 * v.z,
+        (r00 * vx + r01 * vy + r02 * vz) * vm,
+        (r10 * vx + r11 * vy + r12 * vz) * vm,
+        (r20 * vx + r21 * vy + r22 * vz) * vm,
     )
 }
 

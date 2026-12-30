@@ -334,9 +334,14 @@ priv fn parse_single_tag(src: [u8], mut p: Parser, in_flow: bool) -> (u32, u32) 
     while k < p.tag_handles.len() {
         let th: TagHandle = p.tag_handles.get(k)
         if std.bytes.eq(handle_bytes_of(src, th), h_bytes) {
-            let pref: [u8] = prefix_bytes_of(src, th)
             let a_start: u64 = p.arena.len()
-            arena_push_bytes(src, mut p, pref, start)?
+            if (th.flags & TH_USER) != 0u8 {
+                let pref_start: u64 = th.prefix_start.to_u64()
+                push_uri_decoded(src, mut p, pref_start, pref_start + th.prefix_len.to_u64())?
+            } else {
+                let pref: [u8] = prefix_bytes_of(src, th)
+                arena_push_bytes(src, mut p, pref, start)?
+            }
             push_uri_decoded(src, mut p, suf_start, suf_end)?
             let a_len: u64 = p.arena.len() - a_start
             return (a_start.to_u32(), a_len.to_u32() | TAG_IN_ARENA)

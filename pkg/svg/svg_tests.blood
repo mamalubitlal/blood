@@ -392,6 +392,16 @@ test "zero viewBox dimensions suppress painting and invalid nested sizes skip ch
     }
 }
 
+test "small positive root viewBox fills the surface" {
+    let img = render(b"<svg viewBox='0 0 1e-13 1e-13'><rect width='100%' height='100%'/></svg>", 8, 8)?
+    assert img.pixels[4 * (4 * 8 + 4) + 3] == 255
+}
+
+test "tiny nonzero arc radii still expand to span the chord" {
+    let img = render(b"<svg width='10' height='6'><path d='M1 5A1e-13 1e-13 0 0 1 9 5Z'/></svg>", 10, 6)?
+    assert img.pixels[4 * (3 * 10 + 5) + 3] == 255
+}
+
 test "use applies translation before transform and resolves href ahead of xlink" {
     let a = "<rect id='a' width='1' height='1' fill='currentColor'/>"
     let b = "<rect id='b' width='1' height='1' fill='blue'/>"

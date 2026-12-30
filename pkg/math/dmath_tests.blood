@@ -493,6 +493,12 @@ test "f64 quaternion slerp, nlerp, normalization and length handle degenerate an
     )
     assert math.DQuat.ZERO.mul_vec3(math.DVec3.X) == math.DVec3.X
     assert q_nan.mul_vec3(math.DVec3.X) == math.DVec3.X
+    let half_turn = math.DQuat.from_xyzw(1.0, 1.0, 1.0, 0.0)
+    let axis_vec = math.DVec3.new(1.5e308, 1.5e308, 1.5e308)
+    let rotated_axis = half_turn.mul_vec3(axis_vec)
+    assert rotated_axis.x == axis_vec.x
+    assert rotated_axis.y == axis_vec.y
+    assert rotated_axis.z == axis_vec.z
     assert dvec3_near(math.DQuat.from_xyzw(0.0, 0.0, 1.0e-320, 1.0e-320).mul_vec3(math.DVec3.X), math.DVec3.Y, 1.0e-15)
     assert dvec3_near(math.DQuat.from_xyzw(0.0, 0.0, 1.0e308, 1.0e308).mul_vec3(math.DVec3.X), math.DVec3.Y, 1.0e-15)
     assert dquat_near(

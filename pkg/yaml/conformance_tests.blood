@@ -455,3 +455,22 @@ test "non-printable characters stay rejected outside quotes and C0/UTF-8 inside 
     assert expect_err_bytes(join3("\"", [0xEF, 0xBF], "\""), .InvalidUtf8)
     assert expect_err_bytes(join3("\"", [0x7F], ""), .UnexpectedEof)
 }
+
+test "moving a percent escape across a %TAG handle boundary preserves the tag" {
+    let input = "%TAG !a! tag:example.org,2026:caf%C3%A9/\n%TAG !b! tag:example.org,2026:\n---\n- !a!cup tea\n- !b!caf%C3%A9/cup coffee\n"
+    let doc = parse(input)?
+    let .Some(root) = doc.root_id()
+    let .Some(a) = doc.at(root, 0)
+    let .Some(b) = doc.at(root, 1)
+    let .Some(first) = doc.tag(a)
+    let .Some(second) = doc.tag(b)
+    assert std.bytes.eq(first, second)
+    assert std.bytes.eq(first, b"tag:example.org,2026:caf\xc3\xa9/cup")
+}
+
+test "BOM inside plain scalars is rejected while quoted scalars accept it" {
+    assert expect_err_bytes(join3("a", [0xEF, 0xBB, 0xBF], "b\n"), .Syntax)
+    assert expect_err_bytes(join3("k: ", [0xEF, 0xBB, 0xBF], "v\n"), .Syntax)
+    let quoted = parse("k: \"a\u{feff}b\"\n")?
+    assert expect_some_bytes(quoted.as_bytes(child_of(quoted, root_of(quoted), "k")), "a\u{feff}b")
+}

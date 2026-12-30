@@ -75,6 +75,30 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           "$SEED_BLOOD" test pkg/tar/tar_tests.blood
 
+      - name: Run math DQuat tests (seed)
+        env:
+          SEED_BLOOD: ${{ steps.bdev.outputs.seed-blood }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          "$SEED_BLOOD" test pkg/math/dmath_tests.blood
+
+      - name: Run SVG package tests (seed)
+        env:
+          SEED_BLOOD: ${{ steps.bdev.outputs.seed-blood }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          "$SEED_BLOOD" test pkg/svg/svg_tests.blood pkg/svg/path_tests.blood
+
+      - name: Run YAML package tests (seed)
+        env:
+          SEED_BLOOD: ${{ steps.bdev.outputs.seed-blood }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          "$SEED_BLOOD" test pkg/yaml/yaml_tests.blood pkg/yaml/conformance_tests.blood
+
   build-macos:
     name: build-macos (macos-latest)
     runs-on: macos-latest

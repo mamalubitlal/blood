@@ -405,7 +405,7 @@ priv fn arc_to_cubics(
     if std.f64.abs(x1 - x2) < 1e-12 && std.f64.abs(y1 - y2) < 1e-12 { return }
     let rx = std.f64.abs(rx_in)
     let ry = std.f64.abs(ry_in)
-    if rx < 1e-12 || ry < 1e-12 {
+    if rx == 0.0 || ry == 0.0 {
         out.line_to(x2, y2)
         return
     }
