@@ -1161,8 +1161,8 @@ test "extract refuses conflicting PAX duplicates, empty local overrides and glob
     f21.push_ustar(Header.file("a", 512), '0', 512)
     f21.push_payload(payload512.view_of())
     f21.push_end()
-    assert_fail("ext F21", read_error(f21.view_of(), ext), .PaxMalformed(0))
-    assert first_entry(f21.view_of(), std_opts)?.size == 512
+    assert_fail("ext F21", read_error(f21.view(), ext), .PaxMalformed(0))
+    assert first_entry(f21.view(), std_opts)?.size == 512
 
     let n22 = pax_entry(.Entry, pax_rec("path", ""), ustar_block(Header.file("from-header", 0), '0', 0))
     assert_fail("ext N22", read_error(n22.view_of(), ext), .PaxMalformed(0))
@@ -1178,14 +1178,14 @@ test "extract refuses conflicting PAX duplicates, empty local overrides and glob
     f20.push_payload(payload512.view_of())
     f20.push_ustar(Header.file("smuggled", 0), '0', 0)
     f20.push_end()
-    assert_fail("ext F20", read_error(f20.view_of(), ext), .PaxMalformed(0))
+    assert_fail("ext F20", read_error(f20.view(), ext), .PaxMalformed(0))
 
     let f44 = Archive.new()
     f44.push_pax(.Global, pax_rec("size", ""))
     f44.push_ustar(Header.file("a", 512), '0', 512)
     f44.push_payload(payload512.view_of())
     f44.push_end()
-    assert_fail("ext F44", read_error(f44.view_of(), ext), .PaxMalformed(0))
+    assert_fail("ext F44", read_error(f44.view(), ext), .PaxMalformed(0))
 
     let n21 = Archive.new()
     n21.push_pax(.Global, pax_rec("path", "global-name"))
@@ -1194,28 +1194,28 @@ test "extract refuses conflicting PAX duplicates, empty local overrides and glob
     n21.push_ustar(Header.file("b", 2), '0', 2)
     n21.push_payload(b"bb")
     n21.push_end()
-    assert_fail("ext N21", read_error(n21.view_of(), ext), .PaxMalformed(0))
+    assert_fail("ext N21", read_error(n21.view(), ext), .PaxMalformed(0))
 
     let n40 = Archive.new()
     n40.push_pax(.Global, pax_rec("linkpath", "global-target"))
     n40.push_ustar(Header.symlink("l", "x"), '2', 0)
     n40.push_ustar(Header.symlink("m", "y"), '2', 0)
     n40.push_end()
-    assert_fail("ext N40", read_error(n40.view_of(), ext), .PaxMalformed(0))
-    assert first_entry(n40.view_of(), std_opts)?.link == "global-target"
+    assert_fail("ext N40", read_error(n40.view(), ext), .PaxMalformed(0))
+    assert first_entry(n40.view(), std_opts)?.link == "global-target"
 
     let gdup = Archive.new()
     gdup.push_pax(.Global, pax_pairs([("uid", "1"), ("uid", "2")]))
     gdup.push_ustar(Header.file("f", 0), '0', 0)
     gdup.push_end()
-    assert_fail("ext g dup", read_error(gdup.view_of(), ext), .PaxMalformed(0))
-    assert first_entry(gdup.view_of(), std_opts)?.uid == 2
+    assert_fail("ext g dup", read_error(gdup.view(), ext), .PaxMalformed(0))
+    assert first_entry(gdup.view(), std_opts)?.uid == 2
 
     let gok = Archive.new()
     gok.push_pax(.Global, pax_rec("uid", "7"))
     gok.push_ustar(Header.file("g.txt", 0), '0', 0)
     gok.push_end()
-    assert first_entry(gok.view_of(), ext)?.uid == 7
+    assert first_entry(gok.view(), ext)?.uid == 7
 }
 
 test "PAX decimal mtime floors pre-epoch seconds and global fractions restore" {
