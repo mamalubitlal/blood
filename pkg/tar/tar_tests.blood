@@ -1090,14 +1090,14 @@ test "PAX records apply global defaults, clears, overrides and normalized global
     assert_hdr_meta(bh[2], "e3.txt", 7, 9, 1_234, "guser", "ggroup")
     assert_hdr_meta(bh[3], "e4.txt", 7, 9, 1_234, "bob", "ggroup")
     let g_all = Globals { path: .Some("alias"), linkpath: .Some("a"), size: .Some(0), uid: .Some(17), gid: .Some(42), uname: .Some("u"), gname: .Some("g"), mtime: .Some(5) }
-    let wg = Writer.with_globals(move g_all, Options.extract())
+    let wg = Writer.with_globals(move g_all, std_opts)
     let gout: Vec<u8> = []
     wg.write_entry(Header { path: "alias", kind: .Symlink, link: "a", uid: 17, gid: 42, uname: "u", gname: "g", mtime: 5 }, b"", mut gout)?
     assert gout[156] == 'g'
     assert gout[1_024 + 156] == '2'
     wg.write_entry(Header.file("a", 3), b"abc", mut gout)?
     wg.finish(mut gout)?
-    let g_ent = read_all_with(gout.view_of(), 3, Options.extract())?
+    let g_ent = read_all_with(gout.view_of(), 3, std_opts)?
     assert g_ent.len() == 2
     assert g_ent[0].path == "alias"
     assert g_ent[0].link == "a"
@@ -1132,6 +1132,90 @@ test "PAX records apply global defaults, clears, overrides and normalized global
     wr.finish(mut rout)?
     assert std.text.from_utf8_lossy(rout.view_of()[512..1_024]).contains("path=./a//b\n")
     assert rout[1_024 + 156] == '0'
+}
+
+test "extract refuses conflicting PAX duplicates, empty local overrides and global path/link/size" {
+    let std_opts = Options.standard()
+    let ext = Options.extract()
+    let zero = ustar_block(Header.file("a", 0), '0', 0)
+
+    let f74 = pax_entry(.Entry, pax_pairs([("size", "0"), ("size", "12")]), zero)
+    assert_fail("ext F74", read_error(f74.view(), ext), .PaxMalformed(0))
+    assert first_entry(f74.view(), std_opts)?.size == 12
+
+    let n20 = pax_entry(.Entry, pax_pairs([("path", "first"), ("path", "second")]), ustar_block(Header.file("header-name", 0), '0', 0))
+    assert_fail("ext N20", read_error(n20.view(), ext), .PaxMalformed(0))
+    assert first_entry(n20.view(), std_opts)?.path == "second"
+
+    let dup_other = pax_entry(.Entry, pax_pairs([("SCHILY.xattr.k", "a"), ("SCHILY.xattr.k", "b")]), zero)
+    assert_fail("ext dup other", read_error(dup_other.view(), ext), .PaxMalformed(0))
+
+    let same = pax_entry(.Entry, pax_pairs([("path", "ok.txt"), ("path", "ok.txt"), ("size", "0"), ("size", "0")]), ustar_block(Header.file("fallback.txt", 0), '0', 0))
+    let same_h = first_entry(same.view(), ext)?
+    assert same_h.path == "ok.txt"
+    assert same_h.size == 0
+
+    let payload512 = pattern_slice(0, 512)
+    let f21 = Archive.new()
+    f21.push_pax(.Entry, pax_rec("size", ""))
+    f21.push_ustar(Header.file("a", 512), '0', 512)
+    f21.push_payload(payload512.view_of())
+    f21.push_end()
+    assert_fail("ext F21", read_error(f21.view(), ext), .PaxMalformed(0))
+    assert first_entry(f21.view(), std_opts)?.size == 512
+
+    let n22 = pax_entry(.Entry, pax_rec("path", ""), ustar_block(Header.file("from-header", 0), '0', 0))
+    assert_fail("ext N22", read_error(n22.view(), ext), .PaxMalformed(0))
+    assert first_entry(n22.view(), std_opts)?.path == "from-header"
+
+    let n34 = pax_entry(.Entry, pax_rec("linkpath", ""), ustar_block(Header.symlink("link", "from-header"), '2', 0))
+    assert_fail("ext N34", read_error(n34.view(), ext), .PaxMalformed(0))
+    assert first_entry(n34.view(), std_opts)?.link == "from-header"
+
+    let f20 = Archive.new()
+    f20.push_pax(.Global, pax_rec("size", "512"))
+    f20.push_ustar(Header.file("a", 512), '0', 512)
+    f20.push_payload(payload512.view_of())
+    f20.push_ustar(Header.file("smuggled", 0), '0', 0)
+    f20.push_end()
+    assert_fail("ext F20", read_error(f20.view(), ext), .PaxMalformed(0))
+
+    let f44 = Archive.new()
+    f44.push_pax(.Global, pax_rec("size", ""))
+    f44.push_ustar(Header.file("a", 512), '0', 512)
+    f44.push_payload(payload512.view_of())
+    f44.push_end()
+    assert_fail("ext F44", read_error(f44.view(), ext), .PaxMalformed(0))
+
+    let n21 = Archive.new()
+    n21.push_pax(.Global, pax_rec("path", "global-name"))
+    n21.push_ustar(Header.file("a", 2), '0', 2)
+    n21.push_payload(b"aa")
+    n21.push_ustar(Header.file("b", 2), '0', 2)
+    n21.push_payload(b"bb")
+    n21.push_end()
+    assert_fail("ext N21", read_error(n21.view(), ext), .PaxMalformed(0))
+
+    let n40 = Archive.new()
+    n40.push_pax(.Global, pax_rec("linkpath", "global-target"))
+    n40.push_ustar(Header.symlink("l", "x"), '2', 0)
+    n40.push_ustar(Header.symlink("m", "y"), '2', 0)
+    n40.push_end()
+    assert_fail("ext N40", read_error(n40.view(), ext), .PaxMalformed(0))
+    assert first_entry(n40.view(), std_opts)?.link == "global-target"
+
+    let gdup = Archive.new()
+    gdup.push_pax(.Global, pax_pairs([("uid", "1"), ("uid", "2")]))
+    gdup.push_ustar(Header.file("f", 0), '0', 0)
+    gdup.push_end()
+    assert_fail("ext g dup", read_error(gdup.view(), ext), .PaxMalformed(0))
+    assert first_entry(gdup.view(), std_opts)?.uid == 2
+
+    let gok = Archive.new()
+    gok.push_pax(.Global, pax_rec("uid", "7"))
+    gok.push_ustar(Header.file("g.txt", 0), '0', 0)
+    gok.push_end()
+    assert first_entry(gok.view(), ext)?.uid == 7
 }
 
 test "PAX decimal mtime floors pre-epoch seconds and global fractions restore" {
@@ -1996,9 +2080,9 @@ test "extract mode enforces target-dir upgrades, trailing slash or dot guards an
     dup.push_end()
     assert read_error(dup.view(), ext) is .Some(.PathRejected { fault: .Duplicate, .. })
     let cg = dual_entry(.Global, pax_rec("path", "../bad"), 'L', "safe", blk, .PaxFirst)
-    assert_fail("ext g L", read_error(cg.view_of(), ext), .PaxMalformed(2_048))
+    assert_fail("ext g L", read_error(cg.view_of(), ext), .PaxMalformed(0))
     let ga = pax_entry(.Global, pax_rec("path", "../bad"), blk)
-    assert read_error(ga.view_of(), ext) is .Some(.PathRejected { fault: .ParentEscape, .. })
+    assert_fail("ext g path", read_error(ga.view_of(), ext), .PaxMalformed(0))
     assert_fail("fwd td", raw_read_err([EntrySpec.sym("a/e", "d/x"), EntrySpec.sym("a/d", "..")], ext)?, .PathRejected { at: 512, fault: .ParentEscape })
     let td_a = raw_archive([EntrySpec.sym("a/e", "d/x"), EntrySpec.dir("a/d"), EntrySpec.file("a/d/x", "z")])?
     let td_ok = read_all_with(td_a.view_of(), 512, ext)?

@@ -176,7 +176,9 @@ pub struct Options {
 
 pub fn Options.standard() -> Options { Options {} }
 
-/// Safe streaming extraction: one assignment per path and only backward file hardlinks.
+/// Safe streaming extraction: one assignment per path, only backward file hardlinks,
+/// and PAX overrides that portable extractors agree on (no global path/linkpath/size,
+/// no empty local path/linkpath/size, no conflicting duplicate keys in one header).
 pub fn Options.extract() -> Options { Options { members: .Extract } }
 
 /// Accept whatever bytes the archive carries: no path checks and no root-entry skipping.

@@ -412,11 +412,15 @@ priv struct PaxFast {
 }
 
 priv fn parse_pax_fast(body: [u8], at: u64, opts: Options) -> PaxFast fails { Error } {
+    let strict: bool = opts.members is .Extract
     let pf = PaxFast { ok: true }
     let cur = PaxCursor {}
+    let rec_pos: u64 = 0u64
     while pax_next(body, at, opts, mut cur)? is .Some(rec) {
         let val: [u8] = body[rec.val_start..rec.val_end]
         let key: [u8] = body[rec.key_start..rec.key_end]
+        if strict { pax_reject_conflicting_record(body, at, rec_pos, key, val)? }
+        rec_pos = rec.next
         match pax_key(key) {
             .Path => {
                 if val.len == 0u64 || (pf.mask & 1u32) != 0u32 { return PaxFast {} }
@@ -499,7 +503,7 @@ priv fn reader_next_ext_fast(mut r: Reader, kf: u8, avail: u64) -> Step fails { 
                 pf = try { parse_pax_fast(body, hdr1_at, r.opts)? } catch { err => fail poison_fail(mut r, err) }
             }
             if !pf.ok {
-                try { parse_pax_into(body, hdr1_at, r.opts, mut r.pending_pax)? } catch {
+                try { parse_pax_into(body, hdr1_at, r.opts, mut r.pending_pax, false)? } catch {
                     err => fail poison_fail(mut r, err),
                 }
                 r.has_pending_pax = true
@@ -563,7 +567,7 @@ priv fn reader_next_ext_fast(mut r: Reader, kf: u8, avail: u64) -> Step fails { 
         }
     }
     if is_pax && pf.mask != 1u32 {
-        try { parse_pax_into(body, hdr1_at, r.opts, mut r.pending_pax)? } catch {
+        try { parse_pax_into(body, hdr1_at, r.opts, mut r.pending_pax, false)? } catch {
             err => fail poison_fail(mut r, err),
         }
         r.has_pending_pax = true
@@ -854,11 +858,11 @@ priv fn reader_padding(mut r: Reader, remaining: u64) -> Option<Step> fails { Er
 priv fn apply_metadata(mut r: Reader, ext: Extension, body: [u8], header_at: u64) fails { Error } {
     match ext {
         .Global => {
-            parse_pax_into(body, header_at, r.opts, mut r.globals)?
+            parse_pax_into(body, header_at, r.opts, mut r.globals, true)?
             r.has_globals = true
         },
         .Local => {
-            parse_pax_into(body, header_at, r.opts, mut r.pending_pax)?
+            parse_pax_into(body, header_at, r.opts, mut r.pending_pax, false)?
             r.has_pending_pax = true
         },
         .Name => r.pending_long_name = .Some(long_text(body, header_at, .LongName, r.opts.max_path_bytes)?),

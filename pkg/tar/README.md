@@ -48,6 +48,12 @@ field: a conflicting PAX (including an empty `x`) and GNU pair is refused as `Pa
 because GNU tar and libarchive/bsdtar/Python disagree on which wins. Global path, link and
 size defaults are GNU extensions; prefer local records for portable archives.
 
+`Options.extract()` is stricter than `Options.standard()`: it refuses a PAX header that
+repeats a key with a different value (`PaxMalformed`), refuses an empty local `path`,
+`linkpath` or `size` record, and refuses `path`, `linkpath` or `size` in a global `g`
+header. Other tar readers disagree on those archives. Identical duplicate records and
+global metadata such as `uid`, `mtime`, `uname` and `gname` are still accepted.
+
 ## Drain every input chunk
 
 ```blood

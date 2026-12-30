@@ -359,17 +359,48 @@ priv fn push_pax_record(mut out: Vec<u8>, key: str, value: str) {
     push_pax_kv(mut out, key, value)
 }
 
+/// Refuse a record whose key already appeared earlier in this body with a
+/// different value. Identical repeats are harmless; other tar readers disagree
+/// on which of two conflicting values wins.
+priv fn pax_reject_conflicting_record(body: [u8], at: u64, before: u64, key: [u8], value: [u8]) fails { Error } {
+    let p: u64 = 0u64
+    while p < before {
+        let prior: PaxRecord = pax_record_at(body, at, p)?
+        let pk: [u8] = body[prior.key_start..prior.key_end]
+        if std.bytes.eq(pk, key) {
+            let pv: [u8] = body[prior.val_start..prior.val_end]
+            if !std.bytes.eq(pv, value) { fail Error.PaxMalformed { at } }
+        }
+        p = prior.next
+    }
+}
+
 /// Both 'x' and 'g' use this table. GNU applies even global path, linkpath and size
 /// records; resolve them *before* validating the name and opening the data phase.
-priv fn parse_pax_into(body: [u8], at: u64, opts: Options, mut attrs: PaxAttrs) fails { Error } {
+/// `Options.extract()` additionally refuses global path/linkpath/size overrides,
+/// empty local values for those keys, and conflicting duplicate keys.
+priv fn parse_pax_into(body: [u8], at: u64, opts: Options, mut attrs: PaxAttrs, is_global: bool) fails { Error } {
+    let strict: bool = opts.members is .Extract
     let cur = PaxCursor {}
+    let rec_pos: u64 = 0u64
     while pax_next(body, at, opts, mut cur)? is .Some(rec) {
         let value = body[rec.val_start..rec.val_end]
         let key = body[rec.key_start..rec.key_end]
+        if strict { pax_reject_conflicting_record(body, at, rec_pos, key, value)? }
+        rec_pos = rec.next
         match pax_key(key) {
-            .Path => attrs.path = pax_text(value, at, .Path, opts.max_path_bytes)?,
-            .Linkpath => attrs.linkpath = pax_text(value, at, .Link, opts.max_link_bytes)?,
-            .Size => attrs.size = pax_number(value, at, .Size)?,
+            .Path => {
+                if strict && (is_global || value.len() == 0u64) { fail Error.PaxMalformed { at } }
+                attrs.path = pax_text(value, at, .Path, opts.max_path_bytes)?
+            },
+            .Linkpath => {
+                if strict && (is_global || value.len() == 0u64) { fail Error.PaxMalformed { at } }
+                attrs.linkpath = pax_text(value, at, .Link, opts.max_link_bytes)?
+            },
+            .Size => {
+                if strict && (is_global || value.len() == 0u64) { fail Error.PaxMalformed { at } }
+                attrs.size = pax_number(value, at, .Size)?
+            },
             .Uid => attrs.uid = pax_number(value, at, .Uid)?,
             .Gid => attrs.gid = pax_number(value, at, .Gid)?,
             .Mtime => attrs.mtime = if value.len() == 0 { .Clear } else { .Set(parse_pax_mtime(value, at)?) },

@@ -67,6 +67,14 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           "$SEED_BLOOD" test pkg/bsqlite/fts5/*_tests.blood
 
+      - name: Run tar package tests (seed)
+        env:
+          SEED_BLOOD: ${{ steps.bdev.outputs.seed-blood }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          "$SEED_BLOOD" test pkg/tar/tar_tests.blood
+
   build-macos:
     name: build-macos (macos-latest)
     runs-on: macos-latest
