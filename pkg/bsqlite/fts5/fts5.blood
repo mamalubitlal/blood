@@ -569,6 +569,7 @@ priv fn fts_next_trigram(fold: FtsTrigramFold, bytes: [u8], mut i: u64, mut cur:
         if at >= bytes.len { return false }
         let (cp, next) = fts_decode_utf8(bytes, at)
         at = next
+        if cp == 0u32 { return false }
         let folded = fts_fold_trigram(cp, fold)
         if folded == 0u32 { continue }
         fts_push_utf8_trunc(mut cur, folded)
@@ -578,8 +579,8 @@ priv fn fts_next_trigram(fold: FtsTrigramFold, bytes: [u8], mut i: u64, mut cur:
     true
 }
 
-/// `cp` as `trigram` indexes it, or `0` for a character that it skips: NUL, and
-/// under `.CaseAndMarks` also a combining mark.
+/// `cp` as `trigram` indexes it, or `0` for a combining mark it skips under
+/// `.CaseAndMarks`. NUL ends tokenization before folding, as in SQLite's `READ_UTF8`.
 priv fn fts_fold_trigram(cp: u32, fold: FtsTrigramFold) -> u32 {
     let mode: u8 = match fold {
         .Exact => return cp,

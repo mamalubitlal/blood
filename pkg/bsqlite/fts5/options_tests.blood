@@ -162,6 +162,7 @@ test "trigram gives every window of three folded characters" {
         while at < text.len() {
             let (cp, next) = fts_decode_utf8(text.view_of(), at)
             at = next
+            if cp == 0 { break }
             let folded = fts_fold_trigram(cp, fold)
             if folded != 0 { chars.push(folded) }
         }
