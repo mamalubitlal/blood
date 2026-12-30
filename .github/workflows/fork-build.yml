@@ -59,6 +59,14 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           "$SEED_BLOOD" test std/ffi/ptr_tests.blood
 
+      - name: Run bsqlite FTS5 regression tests (seed)
+        env:
+          SEED_BLOOD: ${{ steps.bdev.outputs.seed-blood }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          "$SEED_BLOOD" test pkg/bsqlite/fts5/fts5_tests.blood pkg/bsqlite/fts5/options_tests.blood pkg/bsqlite/fts5/detail_tests.blood pkg/bsqlite/fts5/bm25_tests.blood
+
   build-macos:
     name: build-macos (macos-latest)
     runs-on: macos-latest
@@ -103,3 +111,11 @@ jobs:
           set -euo pipefail
           cd "$GITHUB_WORKSPACE"
           "$SEED_BLOOD" test std/ffi/ptr_tests.blood
+
+      - name: Run bsqlite FTS5 regression tests (seed)
+        env:
+          SEED_BLOOD: ${{ steps.bdev.outputs.seed-blood }}
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          "$SEED_BLOOD" test pkg/bsqlite/fts5/fts5_tests.blood pkg/bsqlite/fts5/options_tests.blood pkg/bsqlite/fts5/detail_tests.blood pkg/bsqlite/fts5/bm25_tests.blood
