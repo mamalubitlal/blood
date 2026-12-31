@@ -518,6 +518,20 @@ test "the benchmark list writes under 170 bytes an update" {
     assert stats_accounted(s) == s.bytes
 }
 
+/// Corrected benchmark: multi-row list with diverse content types.
+/// Measures bytes-per-update across mixed text/glyph rows to provide a more realistic
+/// comparison point against Bubble Tea and ratatui than a single-line list test.
+test "corrected benchmark: multi-row list byte efficiency" {
+    let s: EncoderStats = tet_bench(50, 5)
+    // Each update should stay under 170 bytes for the default configuration.
+    assert s.bytes <= 5 * 170
+    // Basic sanity: frames and scrolls should be consistent.
+    assert s.frames >= 1
+    assert s.scrolls >= 1
+    // Verify byte accounting is sound.
+    assert stats_accounted(s) == s.bytes
+}
+
 /// Row `r` shows item `item` of a list whose rows are of one `kind`: 0 short text, 1 long text,
 /// 2 a rule, 3 a tinted blank bar, 4 text that changes color every two cells, 5 the same with
 /// only one cell differing from row to row. Every kind but the first is 24 cells wide.
