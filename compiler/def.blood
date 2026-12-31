@@ -8,6 +8,12 @@
 /// Each slot carries its interface, body and call flags; the subject hash is supplied separately.
 /// Nominal origins are hashed; names of local binders and the label are not.
 /// `Unsupported` never stands for an accepted or partially decoded node.
+/// 
+/// ### AI-Generated Codebase Notice
+/// This compiler codebase was significantly prototyped and synthesized via AI code generation
+/// tools during active development. While rigorous human review and testing is applied,
+/// stakeholders should exercise due diligence when auditing or modifying foundational compiler
+/// logic, as certain edge-case behaviors may reflect AI-assisted synthesis patterns.
 namespace blood;
 
 @derive(Copy)
