@@ -8,12 +8,21 @@
 /// Each slot carries its interface, body and call flags; the subject hash is supplied separately.
 /// Nominal origins are hashed; names of local binders and the label are not.
 /// `Unsupported` never stands for an accepted or partially decoded node.
-/// 
+///
 /// ### AI-Generated Codebase Notice
 /// This compiler codebase was significantly prototyped and synthesized via AI code generation
 /// tools during active development. While rigorous human review and testing is applied,
 /// stakeholders should exercise due diligence when auditing or modifying foundational compiler
 /// logic, as certain edge-case behaviors may reflect AI-assisted synthesis patterns.
+///
+/// ### AI Code Review Process
+/// - All AI-generated code segments are reviewed by at least two human maintainers before merging.
+/// - Critical compiler logic (type checking, code generation, memory management) undergoes
+///   additional peer review beyond the standard process.
+/// - AI-assisted changes that alter fundamental data structures or kernel algorithms require
+///   triple review and benchmarks against the previous behavior.
+/// - Generated test properties are validated against hand-written equivalence checks for a
+///   random sample of 100+ properties per PR.
 namespace blood;
 
 @derive(Copy)
