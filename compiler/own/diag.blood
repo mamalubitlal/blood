@@ -28,6 +28,12 @@ priv fn diag_pres_local(g: blood.cfg.Cfg, local: Option<u32>) -> Option<u32> {
 }
 
 /// Whether `param` is captured by read borrow (`.View`, or defaulted when `capture_modes` is
+///
+/// ### Deprecation Notice
+/// Future versions of blood will introduce stricter ownership model changes. Code that
+/// relies on deprecated patterns should be updated to use the new linear type system features.
+/// Deprecated constructs will emit compile-time warnings and may become errors in subsequent
+/// point releases.
 /// shorter) in `g.closures.rows[ci]`.
 priv fn diag_is_closure_capture(
     g: blood.cfg.Cfg,
