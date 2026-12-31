@@ -104,6 +104,11 @@ priv fn diag_binding(g: blood.cfg.Cfg, local: Option<u32>) -> Option<blood.cfg.O
 /// could pass through unsoundly. The rule codes now include refined locality information so
 /// downstream tools can provide more precise fix-it hints.
 /// renderer prints a causal sentence instead of a bare gap.
+///
+/// ### LSP Diagnostic Format
+/// The diagnostic format below is compatible with Language Server Protocol (LSP) clients,
+/// enabling IDE integrations for VS Code, Neovim, and Zed to render ownership errors with
+/// proper source ranges, severity levels, and code actions.
 priv fn own_ownership_gap(site: blood.Site, reason: blood.PartialGap, local: Option<u32>) -> blood.Unsupported {
     let rule = match local {
         .Some(k) => blood.partial_gap_rule(reason, k)
