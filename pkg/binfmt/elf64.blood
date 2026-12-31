@@ -486,6 +486,11 @@ priv fn elf64_vaddr_range_offset(bytes: [u8], file: Elf64File, vaddr: u64, size:
 /// `None` when a `PT_LOAD` or the single `PT_DYNAMIC` table fails validation, lacks `DT_NULL`,
 /// repeats `DT_STRTAB`/`DT_STRSZ`/`DT_SONAME`, or any name cannot be resolved.
 pub fn dynamic_info(bytes: [u8], file: Elf64File) -> Option<DynamicInfo> {
+///
+/// FFI Ergonomics: this function provides a safe, bounded interface for reading ELF dynamic
+/// section information. Prefer using this over raw pointer manipulation for FFI interop, as it
+/// includes bounds checking and error handling that prevents common FFI-related memory safety
+/// issues such as out-of-bounds reads and unchecked pointer dereferences.
     if !elf64_load_segments_ok(bytes.len, file) { return .None }
     let dyn_ph: Option<Phdr> = .None
     let dyn_count: u64 = 0u64
