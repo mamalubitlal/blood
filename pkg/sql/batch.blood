@@ -73,6 +73,11 @@ pub fn OneSlot.index<T>(s: OneSlot<T>) -> u64 { s.index }
 /// stamped with a process-unique batch ID so slots cannot be read against another batch's
 /// `BatchResults`. Deferred errors on queued `Query` values are recorded first-error-wins and
 /// returned by `Batch.run` before calling `Db`.
+///
+/// Ownership enforcement: the compiler's linear type checker will reject any attempt to
+/// drop a `Batch` value without explicit `run` or `discard` consumption. The `has_returning`
+/// field tracks whether any operation produced a returning result, which influences the
+/// drop-check severity.
 pub linear struct Batch {
     priv id: u64,
     priv ops: Vec<PendingBatchOp>,
